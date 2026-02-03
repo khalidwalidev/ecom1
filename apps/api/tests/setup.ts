@@ -1,0 +1,14 @@
+process.env.NODE_ENV = 'test';
+process.env.PORT = '4001';
+process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/db';
+process.env.JWT_ACCESS_SECRET = 'access-secret-12345';
+process.env.JWT_REFRESH_SECRET = 'refresh-secret-12345';
+process.env.ADMIN_SESSION_SECRET = 'admin-session-secret';
+process.env.BKASH_BASE_URL = 'https://bkash.local';
+process.env.BKASH_USERNAME = 'bkash-user';
+process.env.BKASH_PASSWORD = 'bkash-pass';
+process.env.BKASH_APP_KEY = 'bkash-key';
+process.env.BKASH_APP_SECRET = 'bkash-secret';
+process.env.STEADFAST_BASE_URL = 'https://steadfast.local';
+process.env.STEADFAST_API_KEY = 'steadfast-key';
+process.env.STEADFAST_SECRET = 'steadfast-secret';
