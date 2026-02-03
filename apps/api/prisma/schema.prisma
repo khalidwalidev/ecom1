@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  processing
+  shipped
+  delivered
+  cancelled
+  returned
+  refunded
+}
+
+enum AdminRole {
+  super_admin
+  manager
+  support
+}
+
+enum PaymentStatus {
+  initiated
+  paid
+  failed
+  refunded
+}
+
+enum CouponType {
+  percent
+  fixed
+}
+
+model Customer {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  phone        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
+  addresses    Address[]
+  wishlist     WishlistItem[]
+}
+
+model AdminUser {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  role         AdminRole @default(manager)
+  createdAt    DateTime  @default(now())
+  auditLogs    AuditLog[]
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  adminId   String
+  action    String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  admin     AdminUser @relation(fields: [adminId], references: [id])
+}
+
+model Category {
+  id          String     @id @default(uuid())
+  name        String
+  slug        String     @unique
+  parentId    String?
+  parent      Category?  @relation("CategoryParent", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryParent")
+  products    Product[]  @relation("ProductCategories")
+  createdAt   DateTime   @default(now())
+}
+
+model Brand {
+  id       String   @id @default(uuid())
+  name     String
+  slug     String   @unique
+  logoUrl  String?
+  products Product[]
+}
+
+model Product {
+  id            String           @id @default(uuid())
+  name          String
+  slug          String           @unique
+  sku           String
+  description   String?
+  price         Float
+  salePrice     Float?
+  currency      String           @default("BDT")
+  isActive      Boolean          @default(true)
+  stock         Int              @default(0)
+  backorder     Boolean          @default(false)
+  brandId       String?
+  brand         Brand?           @relation(fields: [brandId], references: [id])
+  categories    Category[]       @relation("ProductCategories")
+  variants      ProductVariant[]
+  images        ProductImage[]
+  tags          ProductTag[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+}
+
+model ProductVariant {
+  id        String   @id @default(uuid())
+  productId String
+  name      String
+  sku       String
+  price     Float
+  stock     Int
+  product   Product  @relation(fields: [productId], references: [id])
+}
+
+model ProductImage {
+  id        String  @id @default(uuid())
+  productId String
+  url       String
+  altText   String?
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Tag {
+  id    String @id @default(uuid())
+  name  String
+  slug  String @unique
+  products ProductTag[]
+}
+
+model ProductTag {
+  productId String
+  tagId     String
+  product   Product @relation(fields: [productId], references: [id])
+  tag       Tag     @relation(fields: [tagId], references: [id])
+
+  @@id([productId, tagId])
+}
+
+model Address {
+  id         String   @id @default(uuid())
+  customerId String
+  label      String
+  line1      String
+  line2      String?
+  city       String
+  postalCode String
+  country    String
+  customer   Customer @relation(fields: [customerId], references: [id])
+}
+
+model WishlistItem {
+  id         String   @id @default(uuid())
+  customerId String
+  productId  String
+  createdAt  DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id])
+  product    Product  @relation(fields: [productId], references: [id])
+}
+
+model Order {
+  id             String      @id @default(uuid())
+  customerId     String
+  status         OrderStatus @default(pending)
+  totalAmount    Float
+  currency       String      @default("BDT")
+  trackingCode   String?
+  deliveryStatus String?
+  paidAt         DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  customer       Customer    @relation(fields: [customerId], references: [id])
+  items          OrderItem[]
+  transactions   PaymentTransaction[]
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  productId String
+  name      String
+  quantity  Int
+  price     Float
+  order     Order   @relation(fields: [orderId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model PaymentTransaction {
+  id                    String        @id @default(uuid())
+  orderId               String
+  provider              String
+  status                PaymentStatus
+  providerPaymentId     String?
+  providerTransactionId String?
+  createdAt             DateTime      @default(now())
+  order                 Order         @relation(fields: [orderId], references: [id])
+}
+
+model Coupon {
+  id          String     @id @default(uuid())
+  code        String     @unique
+  type        CouponType
+  value       Float
+  minSpend    Float?
+  maxUses     Int?
+  usedCount   Int        @default(0)
+  expiresAt   DateTime?
+  createdAt   DateTime   @default(now())
+}
+
+model Banner {
+  id          String   @id @default(uuid())
+  title       String
+  imageUrl    String
+  linkUrl     String?
+  aspectRatio String
+  isActive    Boolean  @default(true)
+}
+
+model ContentPage {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  body        String
+  seoTitle    String?
+  seoDesc     String?
+  updatedAt   DateTime @updatedAt
+}
+
+model StorefrontSettings {
+  id                String  @id
+  primaryColor      String?
+  fontFamily        String?
+  logoUrl           String?
+  facebookPixelId   String?
+  ga4MeasurementId  String?
+  trackingEnabled   Boolean @default(false)
+  updatedAt         DateTime @updatedAt
+}
